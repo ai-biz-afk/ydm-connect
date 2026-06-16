@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>YDM Connect — モック（ログインなし）</title>
+<style>
+  :root{
+    --red:#E5322E; --red-d:#C42926; --nav:#2b2f36;
+    --bg:#F2F3F5; --card:#fff; --line:#E3E5E8; --line2:#CFD2D6;
+    --t1:#1c1c1e; --t2:#6b6e73; --t3:#9b9ea3;
+    --warn-bg:#FFF4E0; --warn-t:#9A6700;
+    --info-bg:#E6F1FB; --info-t:#185FA5;
+    --ok-bg:#E7F5EC; --ok-t:#1E7B43;
+    --dang-bg:#FCEBEB; --dang-t:#C42B2B;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;background:var(--bg);color:var(--t1);display:flex;justify-content:center}
+  #app{width:100%;max-width:980px;min-height:100vh;background:var(--bg);display:flex;flex-direction:column}
+  #hdr{color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:10;min-height:50px}
+  #hdr.staff{background:var(--red)} #hdr.admin{background:var(--nav)}
+  #hdr .hbtn{display:flex;align-items:center;gap:4px;font-size:13px;background:rgba(255,255,255,.18);padding:6px 12px;border-radius:8px;cursor:pointer;border:none;color:#fff;font-family:inherit}
+  #hdr .hbtn:active{background:rgba(255,255,255,.3)}
+  #hdr .ttl{font-size:16px;font-weight:600;flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #hdr .chip{font-size:12px;background:rgba(255,255,255,.18);padding:6px 12px;border-radius:20px;cursor:pointer;border:none;color:#fff;font-family:inherit}
+  #scr{flex:1;padding:18px 18px 80px;width:100%;max-width:980px;margin:0 auto}
+  .mob{max-width:430px;margin:0 auto}
+  .stats{display:grid;gap:10px;margin-bottom:14px} .stats.two{grid-template-columns:1fr 1fr} .stats.auto{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .stat{border-radius:10px;padding:13px;border:1px solid var(--line);background:var(--card)}
+  .stat.dang{background:var(--dang-bg);border-color:transparent} .stat.dang .l,.stat.dang .n{color:var(--dang-t)}
+  .stat.warn{background:var(--warn-bg);border-color:transparent} .stat.warn .l,.stat.warn .n{color:var(--warn-t)}
+  .stat .l{font-size:12px;color:var(--t2)} .stat .n{font-size:23px;font-weight:700;margin-top:2px}
+  .stat.click{cursor:pointer} .stat.click:active{background:#f0f1f2}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px} .grid.auto{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .menu{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:14px 12px;cursor:pointer;min-height:74px;position:relative} .menu:active{background:#f0f1f2}
+  .menu .mic{font-size:22px;color:var(--t2)} .menu .emo{font-size:24px;line-height:1} .menu .nm{font-size:14px;font-weight:600;margin-top:6px;line-height:1.3} .menu .sb{font-size:11px;color:var(--t2);margin-top:2px}
+  .menu .bdg{position:absolute;top:10px;right:10px;background:var(--red);color:#fff;font-size:11px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 5px}
+  .primary{background:var(--red);color:#fff;border:none;border-radius:10px;padding:12px;width:100%;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:12px} .primary:active{background:var(--red-d)}
+  .row{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:11px 13px;margin-bottom:8px;cursor:pointer} .row:active{background:#f0f1f2}
+  .row.flat{cursor:default} .row.flat:active{background:var(--card)}
+  .row .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px} .row .nm{font-size:14px;font-weight:600} .row .mt{font-size:12px;color:var(--t2)}
+  .pill{font-size:11px;padding:3px 10px;border-radius:8px;font-weight:600;white-space:nowrap;display:inline-block}
+  .p-warn{background:var(--warn-bg);color:var(--warn-t)} .p-info{background:var(--info-bg);color:var(--info-t)} .p-ok{background:var(--ok-bg);color:var(--ok-t)}
+  .p-uh{background:var(--dang-bg);color:var(--dang-t)} .p-um{background:var(--warn-bg);color:var(--warn-t)} .p-ul{background:var(--ok-bg);color:var(--ok-t)}
+  .hint{font-size:11px;color:var(--t3);margin:8px 2px 0}
+  .empty{text-align:center;padding:46px;color:var(--t3)} .empty .ic{font-size:34px} .empty p{font-size:13px;margin:8px 0 0}
+  .dhead{display:flex;gap:10px;align-items:center;margin-bottom:14px}
+  table.kv{width:100%;font-size:13px;border-collapse:collapse;margin-bottom:14px} table.kv td{padding:5px 0;vertical-align:top} table.kv td.k{color:var(--t2);width:100px}
+  .btns{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{border:1px solid var(--line2);background:#fff;border-radius:8px;padding:10px 16px;font-size:13px;font-weight:600;cursor:pointer;color:var(--t1)} .btn:active{background:#f2f2f2}
+  .btn.pri{background:var(--info-t);border-color:var(--info-t);color:#fff} .btn.ok{background:var(--ok-t);border-color:var(--ok-t);color:#fff} .btn.dang{border-color:var(--dang-t);color:var(--dang-t)} .btn.ghost{border-style:dashed} .btn:disabled,.btn.lock{opacity:.4;cursor:not-allowed}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;max-width:640px}
+  label.fl{font-size:13px;color:var(--t2);display:block;margin-bottom:5px;margin-top:2px}
+  input.fi,textarea.fi,select.fi{width:100%;border:1px solid var(--line2);border-radius:8px;padding:10px;font-size:14px;font-family:inherit;margin-bottom:11px;background:#fff} textarea.fi{min-height:60px;resize:vertical}
+  .urg{display:flex;gap:8px;margin-bottom:11px} .urg .u{flex:1;border:1px solid var(--line2);background:#fff;border-radius:8px;padding:10px;font-size:13px;font-weight:600;cursor:pointer;text-align:center}
+  .urg .u.hi{border-color:var(--dang-t);color:var(--dang-t)} .urg .u.mi{border-color:#E0A000;color:#9A6700} .urg .u.lo{border-color:var(--ok-t);color:var(--ok-t)} .urg .u.sel{background:#f0f0f0}
+  .photos{display:flex;gap:8px;margin-bottom:11px} .photos .ph{flex:1;aspect-ratio:1;border:1.5px dashed var(--line2);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--t3);font-size:22px}
+  .auto{background:#f5f6f7;border-radius:8px;padding:10px 12px;margin-bottom:12px} .auto .l{font-size:11px;color:var(--t2)} .auto .v{font-size:13px;font-weight:600}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px} .fchip{font-size:12px;border:1px solid var(--line2);background:#fff;border-radius:20px;padding:6px 14px;cursor:pointer} .fchip.on{background:var(--nav);color:#fff;border-color:var(--nav)}
+  table.list{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13px}
+  table.list th{text-align:left;padding:11px 12px;background:#fafafa;color:var(--t2);font-weight:600;border-bottom:1px solid var(--line);font-size:12px}
+  table.list td{padding:11px 12px;border-bottom:1px solid var(--line)} table.list tr:last-child td{border-bottom:none} table.list tr.click{cursor:pointer} table.list tr.click:active{background:#f0f1f2}
+  .stepline{display:flex;align-items:center;gap:6px;margin-bottom:14px;font-size:12px;color:var(--t2)} .step{padding:5px 12px;border-radius:20px;background:#f0f0f0} .step.cur{background:var(--info-bg);color:var(--info-t);font-weight:600} .step.done{background:var(--ok-bg);color:var(--ok-t)}
+  .rolebar{font-size:12px;color:var(--t2);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .lbl{font-size:13px;color:var(--t2);font-weight:600;margin:14px 0 6px}
+  .pin{background:var(--warn-bg);border-left:3px solid var(--warn-t);border-radius:0 8px 8px 0;padding:11px 13px;margin-bottom:12px;font-size:13px;color:var(--warn-t);font-weight:600;cursor:pointer}
+  .profcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;text-align:center;margin-bottom:14px}
+  .profcard .av{width:64px;height:64px;border-radius:50%;background:var(--red);color:#fff;font-size:26px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
+  .profcard .nm{font-size:17px;font-weight:700} .profcard .sb{font-size:12px;color:var(--t2);margin-top:3px}
+  /* bottom tab bar (YDM Connect style) */
+  #tab{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:#fff;border-top:1px solid var(--line);display:flex;z-index:20}
+  #tab .t{flex:1;text-align:center;padding:8px 0 10px;font-size:10px;color:var(--t3);cursor:pointer;border:none;background:none;font-family:inherit}
+  #tab .t .ti{font-size:21px;display:block} #tab .t.on{color:var(--red)}
+  .ti{font-style:normal}
+  #modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:24px}
+  #modal .box{background:#fff;border-radius:14px;padding:22px;max-width:320px;text-align:center} #modal .mic{font-size:32px} #modal .h{font-size:15px;font-weight:700;margin:10px 0 4px} #modal .d{font-size:12px;color:var(--t2);margin:0 0 16px;line-height:1.6}
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/3.7.0/tabler-icons.min.css">
+</head>
+<body>
+<div id="app">
+  <div id="hdr" class="staff">
+    <button class="hbtn" id="backbtn" style="visibility:hidden" onclick="onBack()"><i class="ti ti-chevron-left"></i>戻る</button>
+    <span class="ttl" id="ttl">YDM Connect</span>
+    <button class="chip" id="rolebtn" onclick="onSwitch()"><i class="ti ti-switch-horizontal"></i></button>
+  </div>
+  <div id="scr"></div>
+  <div id="tab"></div>
+</div>
+<div id="modal"><div class="box" id="modalbox"></div></div>
+
+<script>
+const DATA = {
+  mode:'staff',           // staff | admin
+  role:'tenant_admin',
+  user:{name:'田中 太郎', role:'現場スタッフ', store:'ヤマダ電機 新宿店'},
+  claims:[
+    {id:1,company:'A工務店',place:'新宿店 1F エスカレーター前',body:'お客様より商品の陳列が乱れており落下の危険があるとのご指摘をいただきました。',urg:'高',status:'未対応',date:'2026/05/11 14:30',reporter:'田中 太郎',comment:'',startAt:'',doneAt:'',updatedBy:'',withdrawn:false},
+    {id:2,company:'A工務店',place:'渋谷店 2F レジ横',body:'接客態度に関するクレーム。レジ待ちの誘導が必要との声がありました。',urg:'中',status:'対応中',date:'2026/05/10 09:15',reporter:'鈴木 花子',comment:'担当者が現地確認中です',startAt:'2026/05/10 10:00',doneAt:'',updatedBy:'山田（テナント管理者）',withdrawn:false},
+    {id:3,company:'B商事',place:'池袋店 B1',body:'清掃品質についてのご意見をいただきました。',urg:'低',status:'完了',date:'2026/05/09 17:00',reporter:'山田 一郎',comment:'補充済み・対応完了',startAt:'2026/05/09 17:30',doneAt:'2026/05/09 18:20',updatedBy:'山田（テナント管理者）',withdrawn:false},
+    {id:4,company:'A工務店',place:'新宿店 駐車場',body:'駐車場での転倒事故報告。',urg:'高',status:'未対応',date:'2026/05/07 16:45',reporter:'田中 太郎',comment:'',startAt:'',doneAt:'',updatedBy:'',withdrawn:false}
+  ],
+  reports:[{id:1,date:'2026/05/10',daysAgo:1,sales:850000,count:22},{id:2,date:'2026/05/02',daysAgo:9,sales:720000,count:18}],
+  hazards:[
+    {id:1,place:'2F 階段踊り場',body:'濡れた床で滑りかけた。',risk:'転倒・打撲',prevent:'清掃後はコーン設置',status:'未確認',date:'2026/05/09 15:20',withdrawn:false},
+    {id:2,place:'倉庫 棚A',body:'資材搬入時に台車のストッパーが効かず壁面に接触しそうになった。',risk:'台車暴走による激突',prevent:'搬入前の台車点検を義務化',status:'確認済',date:'2026/05/07 10:05',withdrawn:false}
+  ],
+  trainings:[
+    {id:1,title:'接客基本マナー',pass:70,q:10,done:true,score:90},
+    {id:2,title:'クレーム初期対応',pass:70,q:8,done:true,score:88},
+    {id:3,title:'緊急時対応マニュアル',pass:70,q:12,done:false,score:0},
+    {id:4,title:'清掃品質チェック',pass:67,q:3,done:false,score:0}
+  ],
+  manuals:[
+    {id:1,title:'お客様からの接客態度クレームへの対応手順',cat:'接客クレーム',body:'お客様の話を最後まで傾聴し、事実確認の上、対応状況を記録します。緊急度が高い場合は管理者へ即時連絡してください。'},
+    {id:2,title:'店内での転倒事故発生時の初期対応',cat:'安全・事故',body:'まず安全確保と応急処置を行い、続いて管理者・本部へ連絡します。'},
+    {id:3,title:'商品破損・品質不良のクレーム対応フロー',cat:'商品・品質',body:'レシートの有無を確認し、所定の手順で返品・交換処理を行います。判断に迷う場合は管理者に確認します。'},
+    {id:4,title:'設備故障・エレベーター停止時の対応',cat:'施設・設備',body:'利用者の安全を最優先に確保し、設備管理会社と本部へ連絡します。'}
+  ],
+  quals:[
+    {id:1,name:'ビルクリーニング技能士 2級',status:'有効',expire:'2028/03/31'},
+    {id:2,name:'清掃業務主任者',status:'期限切迫',expire:'2026/06/09'},
+    {id:3,name:'普通自動車運転免許',status:'有効',expire:'2027/11/15'},
+    {id:4,name:'防火管理者',status:'有効',expire:'2026/08/20'}
+  ],
+  ann:[
+    {id:1,title:'夏季安全対策について（全店共通）',from:'本部管理部',date:'2026/05/01',important:true,read:true,body:'気温上昇に伴い、熱中症対策（こまめな水分補給・適切な休憩・体調不良時の即時報告）と、来客時の安全確保（通路の確保・滑りやすい床面への対応・混雑時の誘導体制）を徹底してください。'},
+    {id:2,title:'6月度シフト提出期限のご確認',from:'人事部',date:'2026/05/10',important:false,read:false,body:'6月のシフト希望は5月20日（水）までに各担当へご提出ください。'},
+    {id:3,title:'クレーム処理フロー改訂のお知らせ',from:'品質管理部',date:'2026/05/08',important:false,read:false,body:'クレーム対応フローを改訂しました。特に高緊急度クレームの報告ルートが変更されています。'}
+  ]
+};
+const ROLE_LABEL={tenant_admin:'テナント管理者',area_manager:'エリア管理者',subcontractor_admin:'下請け管理者（A工務店）',admin:'システム管理者'};
+const $=id=>document.getElementById(id);
+const scr=()=>$('scr');
+const stPill=s=>s==='未対応'?'p-warn':s==='対応中'?'p-info':'p-ok';
+const urgPill=u=>u==='高'?'p-uh':u==='中'?'p-um':'p-ul';
+const hzPill=s=>s==='未確認'?'p-warn':s==='確認済'?'p-info':'p-ok';
+
+let CUR='s_home', CUR_ARG=null, FILTER='all';
+
+const PAGES = {
+  // staff
+  s_home:     {zone:'staff', parent:null,            tab:'home',    title:'YDM Connect',          render:s_home},
+  s_claimlist:{zone:'staff', parent:'s_home',        tab:'report',  title:'クレーム一覧',          render:s_claimlist},
+  s_claimdetail:{zone:'staff',parent:'s_claimlist',  tab:'report',  title:'クレーム詳細',          render:s_claimdetail},
+  s_claimreport:{zone:'staff',parent:'s_claimlist',  tab:'report',  title:'クレーム報告',          render:s_claimreport},
+  s_announce: {zone:'staff', parent:'s_home',        tab:'ann',     title:'通達・連絡',            render:s_announce},
+  s_anndetail:{zone:'staff', parent:'s_announce',    tab:'ann',     title:'通達詳細',              render:s_anndetail},
+  s_cslist:   {zone:'staff', parent:'s_home',        tab:'home',    title:'CS自己チェック',        render:s_cslist},
+  s_csview:   {zone:'staff', parent:'s_cslist',      tab:'home',    title:'動画視聴',              render:s_csview},
+  s_manuallist:{zone:'staff',parent:'s_home',        tab:'home',    title:'対応マニュアル',        render:s_manuallist},
+  s_manualdetail:{zone:'staff',parent:'s_manuallist',tab:'home',    title:'マニュアル詳細',        render:s_manualdetail},
+  s_daily:    {zone:'staff', parent:'s_home',        tab:'home',    title:'売上ダッシュボード',    render:s_daily},
+  s_hazardlist:{zone:'staff',parent:'s_home',        tab:'report',  title:'ヒヤリハット一覧',      render:s_hazardlist},
+  s_hazarddetail:{zone:'staff',parent:'s_hazardlist',tab:'report',  title:'ヒヤリハット詳細',      render:s_hazarddetail},
+  s_hazardreport:{zone:'staff',parent:'s_hazardlist',tab:'report',  title:'ヒヤリハット報告',      render:s_hazardreport},
+  s_quallist: {zone:'staff', parent:'s_home',        tab:'mypage',  title:'資格・免許管理',        render:s_quallist},
+  s_mypage:   {zone:'staff', parent:null,            tab:'mypage',  title:'マイページ',            render:s_mypage},
+  // admin
+  a_home:     {zone:'admin', parent:null,            tab:null,      title:'管理者ホーム',          render:a_home},
+  a_claimmgmt:{zone:'admin', parent:'a_home',        tab:null,      title:'クレーム管理',          render:a_claimmgmt},
+  a_claimdetail:{zone:'admin',parent:'a_claimmgmt',  tab:null,      title:'クレーム詳細・対応',    render:a_claimdetail},
+  a_simple:   {zone:'admin', parent:'a_home',        tab:null,      title:'管理',                  render:a_simple}
+};
+
+function go(name, arg){
+  CUR=name; CUR_ARG=arg;
+  const p=PAGES[name];
+  $('hdr').className=p.zone;
+  $('ttl').textContent = (name==='a_simple'||name==='s_csview'||name==='s_manualdetail'||name==='s_anndetail') ? (arg&&arg.title? arg.title : p.title) : p.title;
+  $('backbtn').style.visibility = p.parent ? 'visible' : 'hidden';
+  $('rolebtn').innerHTML = p.zone==='admin' ? '<i class="ti ti-user"></i> スタッフ画面' : '<i class="ti ti-user-shield"></i> 管理者画面';
+  p.render(arg);
+  renderTab();
+  scr().scrollTop=0; window.scrollTo(0,0);
+}
+function onBack(){ const p=PAGES[CUR]; if(p.parent) go(p.parent); }
+function onSwitch(){ const z=PAGES[CUR].zone; go(z==='admin'?'s_home':'a_home'); }
+
+/* ===== bottom tab bar ===== */
+function renderTab(){
+  const p=PAGES[CUR];
+  if(p.zone!=='staff'){ $('tab').style.display='none'; return; }
+  $('tab').style.display='flex';
+  const cur=p.tab;
+  const tabs=[['home','ti-home','ホーム','s_home'],['report','ti-clipboard-text','報告','s_claimlist'],['ann','ti-speakerphone','通達','s_announce'],['mypage','ti-user','マイページ','s_mypage']];
+  $('tab').innerHTML=tabs.map(t=>'<button class="t '+(cur===t[0]?'on':'')+'" onclick="go(\''+t[3]+'\')"><i class="ti '+t[1]+' ti"></i>'+t[2]+'</button>').join('');
+}
+
+/* ===== STAFF ===== */
+function s_home(){
+  const cards=[
+    ['クレーム報告','即時報告','📋',"s_claimlist", DATA.claims.filter(c=>!c.withdrawn&&c.status==='未対応').length],
+    ['通達・連絡','本部からのお知らせ','📢',"s_announce", DATA.ann.filter(a=>!a.read).length],
+    ['CS自己チェック','Eラーニング','🎓',"s_cslist", DATA.trainings.filter(t=>!t.done).length],
+    ['対応マニュアル','検索・閲覧','📖',"s_manuallist", 0],
+    ['売上ダッシュボード','日報・集計','📊',"s_daily", 0],
+    ['ヒヤリハット報告','安全管理','⚠️',"s_hazardlist", 0],
+    ['資格・免許管理','期限アラート','🏅',"s_quallist", DATA.quals.filter(q=>q.status==='期限切迫').length],
+    ['日報入力','本日未入力','📝',"s_daily", 0]
+  ];
+  const open=DATA.claims.filter(c=>!c.withdrawn&&c.status==='未対応').length;
+  const expSoon=DATA.quals.filter(q=>q.status==='期限切迫').length;
+  let h='<div class="mob"><div style="margin-bottom:12px;display:flex;align-items:center;gap:10px"><span style="font-size:26px">🏢</span><div><div style="font-size:13px;font-weight:600">'+DATA.user.name+'</div><div style="font-size:11px;color:var(--t2)">'+DATA.user.role+'｜'+DATA.user.store+'</div></div></div>';
+  h+='<div class="pin" onclick="go(\'s_anndetail\',{id:1})"><i class="ti ti-pin"></i> 重要通達：夏季安全対策について ›</div>';
+  h+='<div class="stats two"><div class="stat dang"><div class="l">🔴 未対応クレーム</div><div class="n">'+open+'件</div></div><div class="stat warn"><div class="l">⚠️ 資格期限（30日以内）</div><div class="n">'+expSoon+'件</div></div></div>';
+  h+='<div class="grid">';
+  cards.forEach(c=>h+='<div class="menu" onclick="go(\''+c[3]+'\')">'+(c[4]>0?'<span class="bdg">'+c[4]+'</span>':'')+'<span class="emo">'+c[2]+'</span><div class="nm">'+c[0]+'</div><div class="sb">'+c[1]+'</div></div>');
+  h+='</div></div>';
+  scr().innerHTML=h;
+}
+function s_claimlist(){
+  let h='<div class="mob"><button class="primary" onclick="go(\'s_claimreport\')"><i class="ti ti-plus"></i> 新規クレーム報告</button>';
+  const vis=DATA.claims.filter(c=>!c.withdrawn);
+  if(!vis.length)h+='<div class="empty"><i class="ti ti-inbox ic"></i><p>該当するクレームはありません</p></div>';
+  else{vis.forEach(c=>h+='<div class="row" onclick="go(\'s_claimdetail\','+c.id+')"><div class="top"><span class="nm">'+c.place+'</span><span class="pill '+stPill(c.status)+'">'+c.status+'</span></div><div class="mt">緊急度 '+c.urg+' ・ '+c.date+' ・ '+c.reporter+'</div></div>');h+='<p class="hint">取り下げ済みは表示されません ・ 新着順</p>';}
+  h+='</div>';scr().innerHTML=h;
+}
+function s_claimdetail(id){
+  const c=DATA.claims.find(x=>x.id==id);const locked=c.status!=='未対応';
+  let h='<div class="mob"><div class="dhead"><span class="pill '+stPill(c.status)+'">'+c.status+'</span><span style="font-size:12px;color:var(--t2)">緊急度 '+c.urg+'</span></div>';
+  h+='<table class="kv"><tr><td class="k">発生日時</td><td>'+c.date+'</td></tr><tr><td class="k">発生場所</td><td>'+c.place+'</td></tr><tr><td class="k">報告者</td><td>'+c.reporter+'</td></tr><tr><td class="k">内容</td><td>'+c.body+'</td></tr>';
+  if(c.comment)h+='<tr><td class="k">管理者コメント</td><td>'+c.comment+'</td></tr>';h+='</table>';
+  if(locked)h+='<div class="btns"><button class="btn lock" disabled><i class="ti ti-lock"></i> 編集</button><button class="btn lock" disabled><i class="ti ti-lock"></i> 取り下げ</button></div><p class="hint">対応が始まったため本人の編集・取り下げはできません</p>';
+  else h+='<div class="btns"><button class="btn"><i class="ti ti-edit"></i> 編集</button><button class="btn dang" onclick="sAskW('+c.id+')"><i class="ti ti-trash"></i> 取り下げ</button></div><p class="hint">未対応のうちは本人が編集・取り下げできます</p>';
+  h+='</div>';scr().innerHTML=h;
+}
+function sAskW(id){modal('ti-alert-triangle','var(--dang-t)','この報告を取り下げますか？','記録は残りますが一覧から除外されます。添付写真は削除されます。',[['キャンセル','',"closeModal()"],['取り下げる','dang',"sDoW("+id+")"]]);}
+function sDoW(id){DATA.claims.find(x=>x.id==id).withdrawn=true;closeModal();go('s_claimlist');}
+function s_claimreport(){
+  let h='<div class="mob"><label class="fl">発生日時*</label><input class="fi" value="2026/05/11 11:15">';
+  h+='<label class="fl">物件名*</label><select class="fi"><option>ヤマダ電機 新宿店</option><option>ヤマダ電機 渋谷店</option><option>ヤマダ電機 池袋店</option></select>';
+  h+='<label class="fl">発生場所*</label><input class="fi" placeholder="発生場所を入力">';
+  h+='<label class="fl">クレーム内容*</label><textarea class="fi" placeholder="内容を入力"></textarea>';
+  h+='<label class="fl">緊急度*</label><div class="urg"><div class="u lo" onclick="selU(this)">🟢 低</div><div class="u mi" onclick="selU(this)">🟡 中</div><div class="u hi" onclick="selU(this)">🔴 高</div></div>';
+  h+='<label class="fl">写真添付（最大3枚）</label><div class="photos"><div class="ph"><i class="ti ti-camera-plus"></i></div><div class="ph"><i class="ti ti-camera-plus"></i></div><div class="ph"><i class="ti ti-camera-plus"></i></div></div>';
+  h+='<div class="auto"><div class="l">報告者（自動入力）</div><div class="v">'+DATA.user.name+' / '+DATA.user.role+'</div></div>';
+  h+='<button class="primary" onclick="go(\'s_claimlist\')"><i class="ti ti-send"></i> 送信する</button><p class="hint">物件名は所属会社から自動設定。対応状況は「未対応」で登録されます</p></div>';
+  scr().innerHTML=h;
+}
+function selU(el){document.querySelectorAll('.urg .u').forEach(u=>u.classList.remove('sel'));el.classList.add('sel');}
+function s_announce(){
+  let h='<div class="mob">';
+  DATA.ann.forEach(a=>{h+='<div class="row" onclick="go(\'s_anndetail\','+a.id+')" '+(a.important?'style="border-left:3px solid var(--warn-t)"':'')+'><div class="top"><span class="nm">'+a.title+'</span>'+(a.important?'<span class="pill p-warn">重要</span>':(a.read?'<span class="pill p-ok">既読</span>':'<span class="pill p-info">NEW</span>'))+'</div><div class="mt">'+a.date+' '+a.from+'</div></div>';});
+  h+='<p class="hint">重要通達は上部に固定 ・ 開くと既読になります</p></div>';scr().innerHTML=h;
+}
+function s_anndetail(arg){
+  const a=DATA.ann.find(x=>x.id==(arg.id!==undefined?arg.id:arg));a.read=true;
+  let h='<div class="mob">'+(a.important?'<span class="pill p-warn" style="margin-bottom:10px">重要</span>':'')+'<h3 style="margin:6px 0">'+a.title+'</h3><div class="mt" style="font-size:12px;color:var(--t2);margin-bottom:12px">'+a.date+' '+a.from+'</div><p style="font-size:14px;line-height:1.8">'+a.body+'</p></div>';
+  scr().innerHTML=h;
+}
+function s_cslist(){
+  const done=DATA.trainings.filter(t=>t.done).length;
+  let h='<div class="mob"><div class="auto"><div class="l">今月の受講状況</div><div class="v" style="font-size:18px">'+done+' / '+DATA.trainings.length+'</div></div>';
+  DATA.trainings.forEach(t=>h+='<div class="row" onclick="go(\'s_csview\','+t.id+')"><div class="top"><span class="nm">'+(t.done?'✅ ':'⏳ ')+t.title+'</span><span class="pill '+(t.done?'p-ok':'p-warn')+'">'+(t.done?'合格':'未受講')+'</span></div><div class="mt">合格点 '+t.pass+'点 ・ '+t.q+'問</div></div>');
+  h+='<p class="hint">未受講の研修から取り組みましょう</p></div>';scr().innerHTML=h;
+}
+function s_csview(arg){
+  const t=DATA.trainings.find(x=>x.id==(arg.id!==undefined?arg.id:arg));
+  let h='<div class="mob"><div style="background:#000;border-radius:10px;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;color:#fff;margin-bottom:12px"><i class="ti ti-player-play" style="font-size:40px"></i></div>';
+  h+='<h3 style="margin:4px 0">'+t.title+'</h3><p style="font-size:13px;color:var(--t2)">動画を視聴後、確認クイズに回答してください（全'+t.q+'問・合格'+t.pass+'点）。</p>';
+  h+='<button class="primary" style="margin-top:8px">設問へ進む</button>';
+  if(t.done)h+='<div class="auto"><div class="l">前回結果</div><div class="v">'+t.score+'点 / 合格</div></div>';
+  h+='</div>';scr().innerHTML=h;
+}
+function s_manuallist(){
+  let h='<div class="mob"><input class="fi" placeholder="🔍 キーワードで検索">';
+  DATA.manuals.forEach(m=>h+='<div class="row" onclick="go(\'s_manualdetail\','+m.id+')"><div class="top"><span class="nm">'+m.title+'</span></div><div class="mt">'+m.cat+'</div></div>');
+  h+='</div>';scr().innerHTML=h;
+}
+function s_manualdetail(arg){
+  const m=DATA.manuals.find(x=>x.id==(arg.id!==undefined?arg.id:arg));
+  let h='<div class="mob"><div class="pill p-info" style="margin-bottom:10px">'+m.cat+'</div><h3 style="margin:6px 0">'+m.title+'</h3><p style="font-size:14px;line-height:1.8">'+m.body+'</p></div>';
+  scr().innerHTML=h;
+}
+function s_daily(){
+  let h='<div class="mob"><button class="primary"><i class="ti ti-plus"></i> 本日の日報を入力</button>';
+  h+='<div class="stats two"><div class="stat"><div class="l">当月売上</div><div class="n" style="font-size:18px">¥1,245万</div></div><div class="stat"><div class="l">対応件数</div><div class="n" style="font-size:18px">248件</div></div></div>';
+  h+='<div class="lbl">今週の日報</div>';
+  DATA.reports.forEach(r=>{const ed=r.daysAgo<=7;h+='<div class="row flat"><div class="top"><span class="nm">'+r.date+'</span>'+(ed?'<button class="btn" style="flex:none;padding:5px 14px;font-size:12px"><i class="ti ti-edit"></i> 修正</button>':'<span style="font-size:11px;color:var(--t3)"><i class="ti ti-lock"></i> 修正期限切れ</span>')+'</div><div class="mt">売上 ¥'+r.sales.toLocaleString()+' ・ 対応 '+r.count+'件</div>'+(!ed?'<p class="hint">報告日から7日を過ぎたため修正は管理者対応です</p>':'')+'</div>';});
+  h+='</div>';scr().innerHTML=h;
+}
+function s_hazardlist(){
+  let h='<div class="mob"><button class="primary" onclick="go(\'s_hazardreport\')"><i class="ti ti-plus"></i> 新規ヒヤリハット報告</button>';
+  const vis=DATA.hazards.filter(c=>!c.withdrawn);
+  if(!vis.length)h+='<div class="empty"><i class="ti ti-inbox ic"></i><p>該当する報告はありません</p></div>';
+  else{vis.forEach(c=>h+='<div class="row" onclick="go(\'s_hazarddetail\','+c.id+')"><div class="top"><span class="nm">'+c.place+'</span><span class="pill '+hzPill(c.status)+'">'+c.status+'</span></div><div class="mt">'+c.date+'</div></div>');h+='<p class="hint">取り下げ済みは表示されません ・ 新着順</p>';}
+  h+='</div>';scr().innerHTML=h;
+}
+function s_hazarddetail(id){
+  const c=DATA.hazards.find(x=>x.id==id);const locked=c.status!=='未確認';
+  let h='<div class="mob"><div class="dhead"><span class="pill '+hzPill(c.status)+'">'+c.status+'</span></div>';
+  h+='<table class="kv"><tr><td class="k">発生日時</td><td>'+c.date+'</td></tr><tr><td class="k">発生場所</td><td>'+c.place+'</td></tr><tr><td class="k">内容</td><td>'+c.body+'</td></tr><tr><td class="k">想定事故</td><td>'+c.risk+'</td></tr><tr><td class="k">再発防止策</td><td>'+c.prevent+'</td></tr></table>';
+  if(locked)h+='<div class="btns"><button class="btn lock" disabled><i class="ti ti-lock"></i> 編集</button><button class="btn lock" disabled><i class="ti ti-lock"></i> 取り下げ</button></div><p class="hint">確認が始まったため本人の編集・取り下げはできません</p>';
+  else h+='<div class="btns"><button class="btn"><i class="ti ti-edit"></i> 編集</button><button class="btn dang" onclick="sHzW('+c.id+')"><i class="ti ti-trash"></i> 取り下げ</button></div><p class="hint">未確認のうちは本人が編集・取り下げできます</p>';
+  h+='</div>';scr().innerHTML=h;
+}
+function sHzW(id){modal('ti-alert-triangle','var(--dang-t)','この報告を取り下げますか？','記録は残りますが一覧から除外されます。添付写真は削除されます。',[['キャンセル','',"closeModal()"],['取り下げる','dang',"sHzDo("+id+")"]]);}
+function sHzDo(id){DATA.hazards.find(x=>x.id==id).withdrawn=true;closeModal();go('s_hazardlist');}
+function s_hazardreport(){
+  let h='<div class="mob"><div class="pin" style="cursor:default"><i class="ti ti-alert-triangle"></i> 軽微な危険事例も積極的に報告しましょう</div>';
+  h+='<label class="fl">発生日時*</label><input class="fi" value="2026/05/11 12:40">';
+  h+='<label class="fl">発生場所*</label><input class="fi" placeholder="発生場所を入力">';
+  h+='<label class="fl">危険レベル*</label><div class="urg"><div class="u lo" onclick="selU(this)">⚠️ 軽微</div><div class="u mi" onclick="selU(this)">🔶 中程度</div><div class="u hi" onclick="selU(this)">🔴 重大</div></div>';
+  h+='<label class="fl">発生内容*</label><textarea class="fi" placeholder="どんな危険があったか"></textarea>';
+  h+='<label class="fl">想定される事故</label><textarea class="fi" placeholder="起こりえた事故"></textarea>';
+  h+='<label class="fl">再発防止策</label><textarea class="fi" placeholder="今後の対策"></textarea>';
+  h+='<label class="fl">写真添付（最大3枚）</label><div class="photos"><div class="ph"><i class="ti ti-camera-plus"></i></div><div class="ph"><i class="ti ti-camera-plus"></i></div><div class="ph"><i class="ti ti-camera-plus"></i></div></div>';
+  h+='<button class="primary" onclick="go(\'s_hazardlist\')"><i class="ti ti-send"></i> 報告する</button><p class="hint">状況は「未確認」で登録されます</p></div>';
+  scr().innerHTML=h;
+}
+function s_quallist(){
+  let h='<div class="mob"><button class="primary"><i class="ti ti-plus"></i> 資格・免許を追加</button>';
+  const soon=DATA.quals.find(q=>q.status==='期限切迫');
+  if(soon)h+='<div class="pin" style="cursor:default;background:var(--dang-bg);border-left-color:var(--dang-t);color:var(--dang-t)"><i class="ti ti-alert-circle"></i> '+soon.name+'の有効期限が迫っています</div>';
+  DATA.quals.forEach(q=>{const p=q.status==='有効'?'p-ok':q.status==='期限切迫'?'p-warn':'p-uh';h+='<div class="row flat"><div class="top"><span class="nm">'+q.name+'</span><span class="pill '+p+'">'+q.status+'</span></div><div class="mt">有効期限 '+q.expire+'</div></div>';});
+  h+='<p class="hint">期限はSchedulerが毎朝自動でステータス更新します</p></div>';scr().innerHTML=h;
+}
+function s_mypage(){
+  const done=DATA.trainings.filter(t=>t.done).length;
+  let h='<div class="mob"><div class="profcard"><div class="av">'+DATA.user.name.charAt(0)+'</div><div class="nm">'+DATA.user.name+'</div><div class="sb">'+DATA.user.role+'｜'+DATA.user.store+'</div></div>';
+  h+='<div class="stats two"><div class="stat"><div class="l">CS受講</div><div class="n" style="font-size:18px">'+done+'/'+DATA.trainings.length+'</div></div><div class="stat"><div class="l">クレーム報告</div><div class="n" style="font-size:18px">'+DATA.claims.filter(c=>c.reporter===DATA.user.name).length+'件</div></div></div>';
+  h+='<div class="lbl">メニュー</div>';
+  [['🏅 資格・免許管理',"go('s_quallist')"],['🎓 受講履歴',"go('s_cslist')"],['📋 自分の報告一覧',"go('s_claimlist')"],['🔔 通知設定',""],['🔒 パスワード変更',""],['🚪 ログアウト',""]].forEach(m=>h+='<div class="row" '+(m[1]?'onclick="'+m[1]+'"':'')+'><div class="top"><span class="nm">'+m[0]+'</span><i class="ti ti-chevron-right" style="color:var(--t3)"></i></div></div>');
+  h+='</div>';scr().innerHTML=h;
+}
+
+/* ===== ADMIN ===== */
+function toggleRole(){const o=['tenant_admin','area_manager','subcontractor_admin','admin'];DATA.role=o[(o.indexOf(DATA.role)+1)%o.length];go(CUR,CUR_ARG);}
+function canComment(){return DATA.role!=='subcontractor_admin';}
+function canReopen(){return ['tenant_admin','area_manager','admin'].includes(DATA.role);}
+function visibleClaims(){let cs=DATA.claims.filter(c=>!c.withdrawn);if(DATA.role==='subcontractor_admin')cs=cs.filter(c=>c.company==='A工務店');return cs;}
+function a_home(){
+  const cs=visibleClaims();const open=cs.filter(c=>c.status==='未対応').length;const prog=cs.filter(c=>c.status==='対応中').length;
+  let h='<div class="rolebar"><i class="ti ti-user-shield"></i> 表示権限：<b style="margin:0 4px">'+ROLE_LABEL[DATA.role]+'</b><button class="btn" style="margin-left:auto;padding:5px 12px;font-size:12px" onclick="toggleRole()">権限を切替</button></div>';
+  h+='<div class="stats auto"><div class="stat click" onclick="go(\'a_claimmgmt\')"><div class="l">未対応クレーム</div><div class="n" style="color:var(--dang-t)">'+open+'件</div></div><div class="stat"><div class="l">対応中</div><div class="n" style="color:var(--info-t)">'+prog+'件</div></div><div class="stat"><div class="l">本日の日報提出</div><div class="n">3件</div></div><div class="stat"><div class="l">資格期限切迫</div><div class="n" style="color:var(--warn-t)">'+DATA.quals.filter(q=>q.status==='期限切迫').length+'件</div></div></div>';
+  h+='<div class="lbl">管理メニュー</div><div class="grid auto">';
+  [['クレーム管理','ti-clipboard-text',"go('a_claimmgmt')"],['通達管理','ti-speakerphone',"go('a_simple',{title:'通達管理'})"],['売上ダッシュボード','ti-chart-bar',"go('a_simple',{title:'売上ダッシュボード'})"],['ヒヤリハット管理','ti-alert-triangle',"go('a_simple',{title:'ヒヤリハット管理'})"],['資格管理','ti-certificate',"go('a_simple',{title:'資格管理'})"],['ユーザー管理','ti-users',"go('a_simple',{title:'ユーザー管理'})"]].forEach(m=>h+='<div class="menu" onclick="'+m[2]+'"><i class="ti '+m[1]+' mic"></i><div class="nm">'+m[0]+'</div></div>');
+  h+='</div>';scr().innerHTML=h;
+}
+function a_claimmgmt(){
+  const cs=visibleClaims().filter(c=>FILTER==='all'||c.status===FILTER);
+  let h='';
+  if(DATA.role==='subcontractor_admin')h+='<div class="rolebar"><i class="ti ti-info-circle"></i> 下請け管理者は自社（A工務店）の報告のみ表示・操作できます</div>';
+  h+='<div class="filters">';[['all','すべて'],['未対応','未対応'],['対応中','対応中'],['完了','完了']].forEach(f=>h+='<div class="fchip '+(FILTER===f[0]?'on':'')+'" onclick="setF(\''+f[0]+'\')">'+f[1]+'</div>');h+='</div>';
+  if(!cs.length)h+='<div class="empty"><i class="ti ti-inbox ic"></i><p>該当するクレームはありません</p></div>';
+  else{h+='<table class="list"><tr><th>会社</th><th>発生場所</th><th>緊急度</th><th>状態</th><th>報告日時</th></tr>';cs.forEach(c=>h+='<tr class="click" onclick="go(\'a_claimdetail\','+c.id+')"><td>'+c.company+'</td><td>'+c.place+'</td><td><span class="pill '+urgPill(c.urg)+'">'+c.urg+'</span></td><td><span class="pill '+stPill(c.status)+'">'+c.status+'</span></td><td style="color:var(--t2)">'+c.date+'</td></tr>');h+='</table><p class="hint">取り下げ済みは除外 ・ 新着順</p>';}
+  scr().innerHTML=h;
+}
+function setF(f){FILTER=f;go('a_claimmgmt');}
+function a_claimdetail(id){
+  const c=DATA.claims.find(x=>x.id==id);const steps=['未対応','対応中','完了'];const ci=steps.indexOf(c.status);
+  let h='<div class="panel"><div class="dhead"><span class="pill '+stPill(c.status)+'">'+c.status+'</span><span class="pill '+urgPill(c.urg)+'">緊急度 '+c.urg+'</span><span style="font-size:12px;color:var(--t2);margin-left:auto">'+c.company+'</span></div>';
+  h+='<div class="stepline">';steps.forEach((s,i)=>h+='<span class="step '+(i<ci?'done':i===ci?'cur':'')+'">'+s+'</span>'+(i<2?'<i class="ti ti-chevron-right" style="color:var(--t3)"></i>':''));h+='</div>';
+  h+='<table class="kv"><tr><td class="k">発生日時</td><td>'+c.date+'</td></tr><tr><td class="k">発生場所</td><td>'+c.place+'</td></tr><tr><td class="k">報告者</td><td>'+c.reporter+'</td></tr><tr><td class="k">内容</td><td>'+c.body+'</td></tr>';
+  if(c.startAt)h+='<tr><td class="k">対応開始</td><td>'+c.startAt+'</td></tr>';if(c.doneAt)h+='<tr><td class="k">対応完了</td><td>'+c.doneAt+'</td></tr>';if(c.updatedBy)h+='<tr><td class="k">最終更新者</td><td>'+c.updatedBy+'</td></tr>';h+='</table>';
+  h+='<div class="lbl">管理者コメント'+(canComment()?'':'（下請け管理者は編集不可）')+'</div>';
+  if(canComment())h+='<textarea class="fi" id="cmt" placeholder="対応の経緯やコメントを入力">'+c.comment+'</textarea>';
+  else h+='<div style="font-size:13px;color:var(--t2);background:#f5f6f7;border-radius:8px;padding:10px 12px">'+(c.comment||'（コメントなし）')+'</div>';
+  h+='<div class="btns" style="margin-top:14px">';
+  if(c.status==='未対応')h+='<button class="btn pri" onclick="aAsk('+id+',\'対応中\')"><i class="ti ti-player-play"></i> 対応を開始</button>';
+  if(c.status==='対応中')h+='<button class="btn ok" onclick="aAsk('+id+',\'完了\')"><i class="ti ti-check"></i> 完了にする</button>';
+  if(c.status==='完了')h+=(canReopen()?'<button class="btn" onclick="aAsk('+id+',\'対応中\')"><i class="ti ti-arrow-back-up"></i> 差し戻し（対応中へ）</button>':'<button class="btn" disabled><i class="ti ti-lock"></i> 差し戻しは管理者のみ</button>');
+  if(canComment())h+='<button class="btn ghost" onclick="aSaveC('+id+')"><i class="ti ti-message"></i> コメント保存</button>';
+  h+='<button class="btn dang" onclick="aAskW('+id+')"><i class="ti ti-trash"></i> 取り下げ</button></div>';
+  if(!canReopen()&&c.status==='完了')h+='<p class="hint">差し戻し（完了→対応中）は tenant_admin・area_manager・admin のみ可能です</p>';
+  h+='</div>';scr().innerHTML=h;
+}
+function aSaveC(id){const c=DATA.claims.find(x=>x.id==id);const v=$('cmt');if(v)c.comment=v.value;c.updatedBy='（あなた）'+ROLE_LABEL[DATA.role];modal('ti-circle-check','var(--ok-t)','コメントを保存しました','',[['OK','pri',"closeModal()"]]);}
+function aAsk(id,to){const c=DATA.claims.find(x=>x.id==id);const re=(c.status==='完了'&&to==='対応中');const ic=re?'ti-arrow-back-up':to==='完了'?'ti-check':'ti-player-play';const col=re?'var(--warn-t)':to==='完了'?'var(--ok-t)':'var(--info-t)';const msg=re?'完了を取り消して「対応中」に戻します。再発・誤判定時の操作です。':'状態を「'+to+'」に変更します。';modal(ic,col,(re?'差し戻しますか？':to+'にしますか？'),msg,[['キャンセル','',"closeModal()"],['実行','pri',"aDo("+id+",'"+to+"')"]]);}
+function aDo(id,to){const c=DATA.claims.find(x=>x.id==id);if(to==='対応中'&&!c.startAt)c.startAt='2026/05/11 11:20';if(to==='完了')c.doneAt='2026/05/11 11:25';if(to==='対応中'&&c.status==='完了')c.doneAt='';c.status=to;c.updatedBy='（あなた）'+ROLE_LABEL[DATA.role];closeModal();go('a_claimdetail',id);}
+function aAskW(id){modal('ti-alert-triangle','var(--dang-t)','この報告を取り下げますか？','記録は論理削除で残りますが一覧・集計から除外されます。添付写真ファイルは削除されます。',[['キャンセル','',"closeModal()"],['取り下げる','dang',"aDoW("+id+")"]]);}
+function aDoW(id){DATA.claims.find(x=>x.id==id).withdrawn=true;closeModal();go('a_claimmgmt');}
+function a_simple(arg){
+  const name=arg&&arg.title?arg.title:'管理';
+  scr().innerHTML='<div class="empty"><i class="ti ti-tool ic"></i><p style="color:var(--t2);font-size:14px;margin-top:12px">'+name+'</p><p>この管理画面は準備中です（クレーム管理と同じ構造で実装予定）</p></div>';
+}
+
+/* ===== modal ===== */
+function modal(ic,col,h,d,btns){let b='<div class="btns">';btns.forEach(x=>b+='<button class="btn '+x[1]+'" style="flex:1" onclick="'+x[2]+'">'+x[0]+'</button>');b+='</div>';$('modalbox').innerHTML='<i class="ti '+ic+' mic" style="color:'+col+'"></i><div class="h">'+h+'</div>'+(d?'<div class="d">'+d+'</div>':'<div style="height:8px"></div>')+b;$('modal').style.display='flex';}
+function closeModal(){$('modal').style.display='none';}
+
+/* 起動：ログインなし → 直接スタッフホーム */
+go('s_home');
+</script>
+</body>
+</html>
